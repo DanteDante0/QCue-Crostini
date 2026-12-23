@@ -1,6 +1,9 @@
-# QCue
+# QCue-Crostini
 
-QCue is a cross-platform live show control application built with Python, PySide6, GStreamer, and Art-Net DMX. It runs on **macOS (Intel & Apple Silicon)**, **Windows**, and **Linux Mint** for cue-based audio playback, video/image/text projection mapping, and theatrical lighting control.
+> [!NOTE]
+> **No Remote Access:** This ChromeOS Crostini (Debian 13 trixie) build has **no LAN/remote access**. Due to ChromeOS Crostini NAT isolation and firewall restrictions, the built-in Web Remote is only reachable locally on the Chromebook (`http://localhost:7777` / `http://100.115.92.26:7777`), not from other devices on your Wi-Fi network, and the container cannot broadcast a Wi-Fi hotspot or Layer-2 Art-Net DMX UDP broadcasts.
+
+QCue is a cross-platform live show control application built with Python, PySide6, GStreamer, and Art-Net DMX. This repository (`QCue-Crostini`) is a fork of [DanteDante0/QCUE](https://github.com/DanteDante0/QCUE) adapted for **ChromeOS Crostini (Debian 13 trixie)**.
 
 ## Features
 
@@ -28,8 +31,8 @@ QCue is a cross-platform live show control application built with Python, PySide
   - Two-card **OSC** tab (**OSC Cue** + **OSC Patches**) with **`New Patch` / `Add` / `Update` / `Remove`** workflow and `Esc` cancel support (overrides Panic shortcut while typing).
   - Bundled offline library (`core/osc_profiles.json`) with **21 mainstream console & VJ presets**: Behringer X32/M32 & Wing, Midas PRO, Yamaha Rivage & CL/QL/TF, DiGiCo SD/Quantum, PreSonus StudioLive, Allen & Heath SQ/dLive/Avantis, REAPER, ETC Eos, grandMA3, ChamSys MagicQ, QLab 5, Resolume Arena/Avenue, TouchDesigner, MadMapper, Millumin, VDMX, Isadora, ArKaos GrandVJ, and Generic OSC.
   - Console-filtered command templates (auto-recalled on reload, including wildcard matching like `/ch/05/mix/fader`), live **dB / % → OSC argument slider**, discrete preset dropdown (e.g. Mute/Unmute), and plain-English inline helper tips on every template.
-- **Local-Network Web Remote**:
-  - Built-in browser remote (`http://<local-ip>:7777`) with a **click-to-copy** address and inline-editable port selector in the status bar (default `7777`, saved per show).
+- **Local-Network Web Remote (No Remote Access on Crostini)**:
+  - On ChromeOS Crostini, the Web Remote has **no remote/LAN access** from other devices due to Crostini NAT isolation (only reachable locally on the Chromebook itself at `http://localhost:7777`).
   - Features **GO `[Space]`**, **Pause / Resume `[P]`**, and **Stop `[Esc]`** controls, live **elapsed / remaining** cue timers, per-cue **`×`** fade-out stop buttons (using `Stop Fade Duration`), **row coloring** synced from QCue, collapsible/expandable **Group Cues**, scroll-position preservation across refreshes, and a collapsible responsive **Cards** view matching desktop card colors (up to `8×6`).
   - Debounced disconnect detection (1-second polls, 3 failed attempts) with a full-screen offline warning overlay and no queued/replayed triggers on reconnect.
 - **Show Management & Safety**:
