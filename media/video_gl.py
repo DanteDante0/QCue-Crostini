@@ -1689,8 +1689,14 @@ def paint_surfaces_onto_qpainter(
             _draw_image_warped_to_surface(painter, rect, surf, mask)
 
 
-class StageOutputWindow(QOpenGLWidget):
-    """Stage Output OpenGL window (Fullscreen on projector or floating Windowed on 1-display setups)."""
+# Crostini / software-GL Linux containers (no /dev/dri) flicker heavily under QOpenGLWidget on Wayland.
+# StageOutputWindow renders purely through QPainter, so using QWidget on non-GPU Linux is tear-free.
+_USE_GL_STAGE = (sys.platform != "linux") or os.path.exists("/dev/dri")
+_StageOutputBase = QOpenGLWidget if _USE_GL_STAGE else QWidget
+
+
+class StageOutputWindow(_StageOutputBase):
+    """Stage Output window (Fullscreen on projector or floating Windowed on 1-display setups)."""
 
     def __init__(
         self,
@@ -1706,6 +1712,7 @@ class StageOutputWindow(QOpenGLWidget):
             else Qt.Window
         )
         super().__init__(None, flags)
+        self.setAttribute(Qt.WA_OpaquePaintEvent, True)
         self._show = show
         self._manager = manager
         self._display_index = display_index
@@ -1760,8 +1767,7 @@ class StageOutputWindow(QOpenGLWidget):
     def set_show(self, show: Show) -> None:
         self._show = show
 
-    def paintGL(self) -> None:
-        """Render warped surfaces inside QOpenGLWidget's active GL framebuffer."""
+    def _render_stage(self) -> None:
         painter = QPainter(self)
         paint_surfaces_onto_qpainter(
             painter,
@@ -1772,6 +1778,18 @@ class StageOutputWindow(QOpenGLWidget):
             target_display_index=None,
         )
         painter.end()
+
+    if _USE_GL_STAGE:
+
+        def paintGL(self) -> None:
+            """Render warped surfaces inside QOpenGLWidget's active GL framebuffer."""
+            self._render_stage()
+
+    else:
+
+        def paintEvent(self, event) -> None:  # noqa: N802
+            """Render warped surfaces using double-buffered raster QPainter (flicker-free without GPU)."""
+            self._render_stage()
 
 
 class StagePreviewWidget(QWidget):
