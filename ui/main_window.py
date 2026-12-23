@@ -2257,12 +2257,6 @@ class ShowCueMainWindow(QMainWindow):
 
         for key_seq, handler in (
             (Qt.Key_Space, self._trigger_go),
-            ("L", self._load_selected),
-            ("S", self._stop_selected),
-            ("P", self._pause_selected),
-            ("V", self._preview_selected),
-            ("C", self._cycle_follow_selected),
-            ("G", self._jump_to_cue_dialog),
             (Qt.Key_Delete, self._delete_selected),
             (Qt.Key_Backspace, self._delete_selected),
         ):
@@ -2760,8 +2754,8 @@ class ShowCueMainWindow(QMainWindow):
     def _is_spacebar_armed(self) -> bool:
         focus_widget = QApplication.focusWidget()
         in_text = isinstance(
-            focus_widget, (QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox)
-        )
+            focus_widget, (QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox)
+        ) or (isinstance(focus_widget, QComboBox) and focus_widget.isEditable())
         return (not self._editor_active) and (not in_text)
 
     def _run_if_armed(self, fn) -> None:
@@ -2858,11 +2852,6 @@ class ShowCueMainWindow(QMainWindow):
                     self.cue_table.setFocus(Qt.OtherFocusReason)
                     return True
         if event.type() == QEvent.KeyPress and self._is_spacebar_armed():
-            if event.key() == Qt.Key_P and not (
-                event.modifiers() & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier)
-            ):
-                self._pause_selected()
-                return True
             if event.key() not in (Qt.Key_Control, Qt.Key_Shift, Qt.Key_Alt, Qt.Key_Meta, Qt.Key_unknown):
                 mods = event.modifiers()
                 combo_parts: list[str] = []
@@ -2896,6 +2885,19 @@ class ShowCueMainWindow(QMainWindow):
                             self.engine.trigger_out_of_band(cue.id, source="hotkey")
                         names = ", ".join(c.name for c in matched)
                         self.statusBar().showMessage(f"Hotkey [{matched[0].hotkey}] -> {names}", 2500)
+                        return True
+                # Handle bare transport hotkeys directly on KeyPress (reliable under Wayland + X11)
+                if not (mods & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier)):
+                    transport = {
+                        Qt.Key_L: self._load_selected,
+                        Qt.Key_S: self._stop_selected,
+                        Qt.Key_P: self._pause_selected,
+                        Qt.Key_V: self._preview_selected,
+                        Qt.Key_C: self._cycle_follow_selected,
+                        Qt.Key_G: self._jump_to_cue_dialog,
+                    }.get(event.key())
+                    if transport is not None:
+                        transport()
                         return True
         return super().eventFilter(obj, event)
 
