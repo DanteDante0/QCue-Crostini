@@ -78,6 +78,7 @@ from core.show_model import (
     effective_cue_duration_ms,
     load_show,
     make_relative_media_path,
+    normalize_local_path,
     resolve_media_path,
     save_show,
 )
@@ -915,6 +916,7 @@ class ShowCueMainWindow(QMainWindow):
 
     _transcode_finished = Signal(bool, str, str, object)  # ok, out_path, msg, target_cue
     _visual_cue_triggered = Signal(str)  # cue_id (thread-safe stage window open)
+    _peaks_ready = Signal(object, object)  # cue, WaveformData (thread-safe)
 
     def __init__(
         self,
@@ -1000,6 +1002,7 @@ class ShowCueMainWindow(QMainWindow):
         self._display_blackout_active = False
         self._active_progress_dlg: QProgressDialog | None = None
         self._transcode_finished.connect(self._on_transcode_finished)
+        self._peaks_ready.connect(self._on_dropped_audio_peaks)
 
     def _build_ui(self) -> None:
         central = QWidget()
@@ -3378,7 +3381,7 @@ class ShowCueMainWindow(QMainWindow):
         default_surf = self.engine.show.surfaces[0].id if self.engine.show.surfaces else "s-main-scrim"
 
         for raw_path in paths:
-            p = Path(raw_path)
+            p = normalize_local_path(raw_path)
             kind = classify_media_extension(p)
             if kind is None:
                 continue
@@ -3386,12 +3389,15 @@ class ShowCueMainWindow(QMainWindow):
             stem = self.engine.show.unique_cue_name(p.stem)
 
             if kind == "audio":
+                probe = probe_media(p)
                 cue = AudioCue(
                     number=num,
                     name=stem,
                     file_path=self._stored_media_path(p),
+                    duration_ms=probe.duration_ms,
+                    end_time_ms=probe.duration_ms,
                 )
-                extract_peaks_async(p, lambda wf, c=cue: self._on_dropped_audio_peaks(c, wf), project_root=project_root)
+                extract_peaks_async(p, lambda wf, c=cue: self._peaks_ready.emit(c, wf), project_root=project_root)
             elif kind == "image":
                 probe = probe_media(p)
                 img_path = p
@@ -3539,9 +3545,13 @@ class ShowCueMainWindow(QMainWindow):
 
     def _reencode_video_cue(self, cue: VideoCue, source_override: Path | None = None) -> None:
         project_root = self._show_path.parent if self._show_path else None
-        src = source_override or resolve_media_path(cue.file_path, project_root)
+        src = normalize_local_path(source_override) if source_override else resolve_media_path(cue.file_path, project_root)
         if src is None or not src.exists():
-            QMessageBox.warning(self, "Missing File", "Cannot locate source video file to re-encode.")
+            QMessageBox.warning(
+                self,
+                "Missing File",
+                f"Cannot locate source video file to re-encode.\n\nPath: {src or cue.file_path}",
+            )
             return
 
         opts_dlg = ReencodeOptionsDialog(src.name, self)

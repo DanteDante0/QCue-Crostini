@@ -852,10 +852,12 @@ class CueTableView(QTableView):
     def _extract_supported_urls(self, mime: QMimeData) -> list[str]:
         if not mime.hasUrls():
             return []
+        from core.show_model import normalize_local_path
+
         accepted: list[str] = []
         for url in mime.urls():
             if url.isLocalFile():
-                local = url.toLocalFile()
+                local = str(normalize_local_path(url.toLocalFile()))
                 if classify_media_extension(local) is not None:
                     accepted.append(local)
         return accepted

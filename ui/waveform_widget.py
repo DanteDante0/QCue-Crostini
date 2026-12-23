@@ -1252,9 +1252,11 @@ class AudioInspectorWidget(QWidget):
     """Tab 2: Waveform scrubber, loop count/infinite, compact Parametric EQ curve, and dialed FX."""
 
     cue_modified = Signal()
+    _peaks_loaded = Signal(object, object)  # cue, WaveformData (thread-safe)
 
     def __init__(self, audio_engine: AudioEngine, parent=None) -> None:
         super().__init__(parent)
+        self._peaks_loaded.connect(self._on_peaks_ready)
         self._audio = audio_engine
         self._seek_callback: Callable[[str, float], None] | None = None
         self._show: Show | None = None
@@ -1980,11 +1982,18 @@ class AudioInspectorWidget(QWidget):
             if resolved and resolved.exists():
                 extract_peaks_async(
                     resolved,
-                    callback=lambda wf, c=cue: self._on_peaks_ready(c, wf),
+                    callback=lambda wf, c=cue: self._safe_emit_peaks(c, wf),
                     project_root=self._project_root,
                 )
         finally:
             self._updating = False
+
+    def _safe_emit_peaks(self, cue: AudioCue, wf: WaveformData) -> None:
+        try:
+            self._peaks_loaded.emit(cue, wf)
+        except RuntimeError:
+            # Widget was destroyed while worker thread was decoding peaks.
+            pass
 
     def _on_peaks_ready(self, cue: AudioCue, wf: WaveformData) -> None:
         if self._cue is cue:
@@ -2004,14 +2013,19 @@ class AudioInspectorWidget(QWidget):
             self, "Select Audio File", "", "Audio (*.wav *.mp3 *.flac *.ogg *.m4a *.aac)"
         )
         if path:
+            from core.show_model import normalize_local_path
+            from media.transcoder import probe_media
+
+            norm_p = normalize_local_path(path)
             if self._project_root:
-                self._cue.file_path = make_relative_media_path(path, self._project_root)
+                self._cue.file_path = make_relative_media_path(norm_p, self._project_root)
             else:
-                self._cue.file_path = path
-            self._cue.name = Path(path).stem
+                self._cue.file_path = str(norm_p)
+            self._cue.name = norm_p.stem
+            probe = probe_media(norm_p)
             self._cue.start_time_ms = 0
-            self._cue.duration_ms = 0
-            self._cue.end_time_ms = 0
+            self._cue.duration_ms = probe.duration_ms
+            self._cue.end_time_ms = probe.duration_ms
             self.bind_cue(self._cue)
             self.cue_modified.emit()
 

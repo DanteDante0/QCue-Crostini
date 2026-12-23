@@ -777,14 +777,27 @@ def show_from_dict(data: dict[str, Any]) -> Show:
     )
 
 
+def normalize_local_path(file_path: str | Path) -> Path:
+    """Normalize ChromeOS/Crostini MyFiles paths (/mnt/chromeos/MyFiles -> /mnt/shared/MyFiles)."""
+    p = Path(file_path)
+    if not p.exists():
+        s = str(p)
+        for prefix in ("/mnt/chromeos/MyFiles/", "/mnt/chromeos/MyFiles"):
+            if s.startswith(prefix):
+                alt = Path("/mnt/shared/MyFiles" + s[len("/mnt/chromeos/MyFiles") :])
+                if alt.exists():
+                    return alt
+    return p
+
+
 def make_relative_media_path(file_path: str | Path, project_root: str | Path) -> str:
     """Store media paths relative to the .cueshow project root when possible."""
-    src = Path(file_path).resolve()
+    src = normalize_local_path(file_path).resolve()
     root = Path(project_root).resolve()
     try:
         return src.relative_to(root).as_posix()
     except ValueError:
-        return str(file_path)
+        return str(src)
 
 
 def resolve_media_path(file_path: str | None, project_root: str | Path | None) -> Path | None:
@@ -793,8 +806,8 @@ def resolve_media_path(file_path: str | None, project_root: str | Path | None) -
         return None
     p = Path(file_path)
     if p.is_absolute() or project_root is None:
-        return p
-    return (Path(project_root).resolve() / p).resolve()
+        return normalize_local_path(p)
+    return normalize_local_path((Path(project_root).resolve() / p).resolve())
 
 
 def autosave_path(show_path: str | Path) -> Path:
