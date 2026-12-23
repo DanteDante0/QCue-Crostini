@@ -7,6 +7,9 @@ _FONT_STACK = (
     if sys.platform == "darwin"
     else '"DejaVu Sans", "Liberation Sans"'
 )
+_FONT_SIZE = "12px" if sys.platform == "darwin" else "11px"
+_BTN_PAD = "5px 10px" if sys.platform == "darwin" else "4px 8px"
+_TAB_PAD = "6px 12px" if sys.platform == "darwin" else "4px 9px"
 
 BOOTH_PALETTE = {
     "bg_base": "#000000",
@@ -27,7 +30,7 @@ QMainWindow, QDialog, QWidget {
     background-color: #000000;
     color: #E6ECE8;
     font-family: __FONT_STACK__;
-    font-size: 12px;
+    font-size: __FONT_SIZE__;
 }
 
 QToolBar, QFrame#TopToolbar, QFrame#InspectorPanel, QFrame#ActiveSidebar {
@@ -40,7 +43,7 @@ QPushButton {
     color: #E6ECE8;
     border: 1px solid #1F2A22;
     border-radius: 4px;
-    padding: 5px 10px;
+    padding: __BTN_PAD__;
     font-weight: 600;
 }
 QPushButton:hover {
@@ -121,7 +124,7 @@ QTabBar::tab {
     background-color: #070A08;
     color: #7D8C82;
     border: 1px solid #1F2A22;
-    padding: 6px 12px;
+    padding: __TAB_PAD__;
     margin-right: 2px;
 }
 QTabBar::tab:selected {
@@ -149,4 +152,7 @@ QStatusBar {
     border-top: 1px solid #1F2A22;
 }
 """.replace("__FONT_STACK__", _FONT_STACK)
+    .replace("__FONT_SIZE__", _FONT_SIZE)
+    .replace("__BTN_PAD__", _BTN_PAD)
+    .replace("__TAB_PAD__", _TAB_PAD)
 )

@@ -194,6 +194,7 @@ def _sink_fragment(
     suffix = (" " + " ".join(extra)) if extra else ""
     ll_extra = extra + ["buffer-time=40000", "latency-time=10000"]
     ll_suffix = " " + " ".join(ll_extra)
+    pulse_ll_suffix = " " + " ".join(extra + ["buffer-time=100000", "latency-time=25000"])
 
     if audition and (not sink_device or sink_device == "default"):
         return f"autoaudiosink{suffix}"
@@ -202,8 +203,8 @@ def _sink_fragment(
         if Gst.ElementFactory.find("pulsesink"):
             if sink_device and sink_device != "default":
                 escaped_dev = str(sink_device).replace('"', '\\"')
-                return f'pulsesink device="{escaped_dev}"{ll_suffix}'
-            return f"pulsesink{ll_suffix}"
+                return f'pulsesink device="{escaped_dev}"{pulse_ll_suffix}'
+            return f"pulsesink{pulse_ll_suffix}"
         if Gst.ElementFactory.find("pipewiresink"):
             if sink_device and sink_device != "default":
                 escaped_dev = str(sink_device).replace('"', '\\"')

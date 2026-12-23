@@ -924,7 +924,12 @@ class ShowCueMainWindow(QMainWindow):
     ) -> None:
         super().__init__()
         self.setWindowTitle("QCue — Live Show Control")
-        self.resize(1400, 800)
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            self.resize(min(1400, max(960, avail.width() - 20)), min(800, max(600, avail.height() - 40)))
+        else:
+            self.resize(1400, 800)
 
         self._show_path: Path | None = Path(show_path) if show_path else None
         self._safe_mode = safe_mode
@@ -1006,9 +1011,12 @@ class ShowCueMainWindow(QMainWindow):
         # --- Top Toolbar (Compact 2-row layout so window never stretches ultra-wide) ---
         toolbar = QFrame()
         toolbar.setObjectName("TopToolbar")
-        tb_outer = QVBoxLayout(toolbar)
+        tb_outer = QHBoxLayout(toolbar)
         tb_outer.setContentsMargins(8, 5, 8, 5)
-        tb_outer.setSpacing(4)
+        tb_outer.setSpacing(8)
+        tb_rows = QVBoxLayout()
+        tb_rows.setContentsMargins(0, 0, 0, 0)
+        tb_rows.setSpacing(4)
         tb_row1 = QHBoxLayout()
         tb_row1.setSpacing(6)
         tb_row2 = QHBoxLayout()
@@ -1085,12 +1093,9 @@ class ShowCueMainWindow(QMainWindow):
         self.artnet_led.setFixedHeight(bar_h)
         self.artnet_led.setAlignment(Qt.AlignCenter)
 
-        tb_row1.setAlignment(Qt.AlignBottom)
-        for w in (
-            self.go_btn,
-            self.panic_btn,
-        ):
-            tb_row1.addWidget(w, 0, Qt.AlignVCenter)
+        tb_outer.addWidget(self.go_btn, 0, Qt.AlignVCenter)
+        tb_outer.addWidget(self.panic_btn, 0, Qt.AlignVCenter)
+
         for w in (
             self.add_cue_btn,
             self.group_sel_btn,
@@ -1098,17 +1103,24 @@ class ShowCueMainWindow(QMainWindow):
             self.load_btn,
             self.pause_btn,
             self.preview_btn,
+        ):
+            tb_row1.addWidget(w, 0, Qt.AlignVCenter)
+        tb_row1.addStretch(1)
+        tb_row1.addWidget(self.spacebar_led, 0, Qt.AlignVCenter)
+        tb_row1.addWidget(self.artnet_led, 0, Qt.AlignVCenter)
+
+        for w in (
             self.audition_btn,
             self.blackout_btn,
             self.lock_btn,
         ):
-            tb_row1.addWidget(w, 0, Qt.AlignBottom)
-        tb_row1.addStretch(1)
-        tb_row1.addWidget(self.toggle_inspector_btn, 0, Qt.AlignBottom)
-        tb_row1.addWidget(self.spacebar_led, 0, Qt.AlignBottom)
-        tb_row1.addWidget(self.artnet_led, 0, Qt.AlignBottom)
+            tb_row2.addWidget(w, 0, Qt.AlignVCenter)
+        tb_row2.addStretch(1)
+        tb_row2.addWidget(self.toggle_inspector_btn, 0, Qt.AlignVCenter)
 
-        tb_outer.addLayout(tb_row1)
+        tb_rows.addLayout(tb_row1)
+        tb_rows.addLayout(tb_row2)
+        tb_outer.addLayout(tb_rows, 1)
         outer.addWidget(toolbar)
 
         # --- Center: Cue Table + Collapsible Active/Running Cues Sidebar ---

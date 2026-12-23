@@ -1988,10 +1988,14 @@ class AudioInspectorWidget(QWidget):
 
     def _on_peaks_ready(self, cue: AudioCue, wf: WaveformData) -> None:
         if self._cue is cue:
+            updated = False
             if cue.duration_ms == 0 and wf.duration_ms > 0:
                 cue.duration_ms = wf.duration_ms
                 cue.end_time_ms = wf.duration_ms
+                updated = True
             self.waveform.set_waveform(wf)
+            if updated:
+                self.cue_modified.emit()
 
     def _browse_file(self) -> None:
         if self._cue is None:
@@ -2005,6 +2009,9 @@ class AudioInspectorWidget(QWidget):
             else:
                 self._cue.file_path = path
             self._cue.name = Path(path).stem
+            self._cue.start_time_ms = 0
+            self._cue.duration_ms = 0
+            self._cue.end_time_ms = 0
             self.bind_cue(self._cue)
             self.cue_modified.emit()
 
