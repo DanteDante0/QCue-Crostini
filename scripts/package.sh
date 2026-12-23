@@ -1,13 +1,14 @@
 #!/bin/bash
 set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR/.."
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
 
 VERSION="0.1.0"
 if [ -f VERSION ]; then
     VERSION="$(tr -d '[:space:]' < VERSION)"
 fi
-OUT_DIR="$SCRIPT_DIR/dist"
+OUT_DIR="$REPO_ROOT/dist"
 ARCHIVE_NAME="QCue-v${VERSION}.zip"
 STAGE_ROOT="$(mktemp -d)"
 trap 'rm -rf "$STAGE_ROOT"' EXIT
@@ -29,7 +30,7 @@ rsync -a \
     --exclude='dist' \
     --exclude='.DS_Store' \
     --exclude='._*' \
-    "$SCRIPT_DIR/" "$STAGE_ROOT/qcue/"
+    "$REPO_ROOT/" "$STAGE_ROOT/qcue/"
 
 (
     cd "$STAGE_ROOT"
